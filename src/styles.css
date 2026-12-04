@@ -993,3 +993,17 @@ tbody tr:hover {
 .celda-barra-num { position: relative; z-index: 1; }
 .celda-barra-fill { position: absolute; left: 0; bottom: 4px; height: 4px; border-radius: 2px; background: var(--accent); }
 .celda-barra-parcial { background: repeating-linear-gradient(90deg, var(--accent) 0 4px, transparent 4px 7px); }
+
+/* Plantillas de Meta (contrato 4.2) — lista vertical: la tarjeta es angosta. */
+.plantillas { margin-top: 1.1rem; }
+.plantillas-lista { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.55rem; }
+.plantilla { padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); display: flex; flex-direction: column; gap: 0.25rem; }
+.plantilla-cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 0.75rem; align-items: baseline; }
+.plantilla-nombre { font-family: var(--font-mono); font-size: 0.875rem; font-weight: 600; overflow-wrap: anywhere; }
+.plantilla-wf { font-size: 0.78rem; font-weight: 700; color: var(--text-2); }
+.plantilla-valores { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: center; font-size: 0.875rem; }
+.plantilla-valor { font-weight: 700; }
+.plantilla-campo { color: var(--text-2); }
+.plantilla-detalle { font-size: 0.8125rem; color: var(--text-2); overflow-wrap: anywhere; }
+.plantilla-clave { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.plantillas-pie { margin: 0.4rem 0 0; font-size: 0.78rem; color: var(--text-muted); }
