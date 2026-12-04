@@ -39,7 +39,7 @@ POST /webhook/diagnostico          {"accion":"reset","ambito":"negocio"|"costos"
 ## Versión de contrato
 
 - `contract_version` en la raíz; **ausente → `"2.0"`**.
-- `CONTRATOS_SOPORTADOS` en `src/app.js` (hoy `["2.0","3.0","3.1","3.2","4.0"]`).
+- `CONTRATOS_SOPORTADOS` en `src/app.js` (hoy `["2.0","3.0","3.1","3.2","4.0","4.1","4.2"]`).
 - MAYOR desconocido → banner de advertencia (`#contract-warning`) y se
   renderiza igual lo que se pueda. Mismo MAYOR, MENOR desconocido → sin
   banner.
@@ -64,6 +64,7 @@ salud.n8n      status, [error_detalle], workflows[6], tasa_error_global_pct, dur
                                    ejecuciones_error_24h, ejecuciones_colgadas
 salud.db       status, latencia_ms, espacio_usado_mb (proyecto Supabase entero), espacio_limite_mb, turnos_huerfanos
 salud.meta     status, quality_rating, webhooks_ok, token_dias_restantes (null siempre → no mostrar)
+               [4.2] plantillas {status, idioma_esperado, items[{clave,nombre,workflow,workflow_activo,existe,status,categoria,calidad,detalle}]}
 salud.infra    [status:"error" + error_detalle], tunnel_status (up|degradado|down|n/a), [tunnel_detalle], redis_memoria_mb
 negocio.reset_desde                 ancla de Turnos/Negocio (null = histórico completo; puede ser futura)
 negocio.turnos                      creados_total, creados_mes, cancelados_bot, cancelados_gcal_manual,

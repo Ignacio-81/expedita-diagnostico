@@ -27,6 +27,7 @@ const MOCKS = {
   "sin-reset": "../docs/mock-response-sin-reset.json",
   v4: "../docs/mock-response-v4.json",
   "v4-critico": "../docs/mock-response-v4-critico.json",
+  "v4-2": "../docs/mock-response-v4-2.json",
   // Fixtures de costos nuevos (reglas por mensaje de Meta, 1/10/2026).
   staging: "../fixtures/diagnostico-staging.json",
   "cupo-agotado": "../fixtures/diagnostico-cupo-agotado.json",
@@ -53,7 +54,7 @@ const THEME_STORAGE_KEY = "diagTheme";
 // respuesta => "2.0" (el backend v2.0 no publica el campo). El backend salta de
 // 2.0 a 4.0 en staging; 3.x (fases 2-4 de la spec) también se entiende por si
 // se despliega una versión intermedia.
-const CONTRATOS_SOPORTADOS = ["2.0", "3.0", "3.1", "3.2", "4.0"];
+const CONTRATOS_SOPORTADOS = ["2.0", "3.0", "3.1", "3.2", "4.0", "4.1", "4.2"];
 const CONTRATO_DEFAULT = "2.0";
 
 // Sin umbrales de salud en el front: los define el backend (Config) y llegan
@@ -774,7 +775,153 @@ function renderMeta(body, pill, block) {
     }
 
     body.appendChild(statsWrap);
+
+    // 4.2+: estado en Meta de las plantillas que usa el bot. Respuesta < 4.2
+    // sin el campo => se oculta; 4.2+ sin el campo => "sin datos".
+    if ("plantillas" in b || versionAlcanza("4.2")) {
+      try {
+        renderPlantillasMeta(body, b.plantillas);
+      } catch (err) {
+        console.error("Error renderizando plantillas de Meta:", err);
+        body.appendChild(
+          el("p", { className: "sin-datos", text: "Plantillas: sin datos (error al mostrar)" })
+        );
+      }
+    }
   }, undefined, "meta");
+}
+
+// Peor tono de las alertas cuyo `campo` es EXACTAMENTE `campo` (minúsculas).
+// Por plantilla no alcanza la subcadena de toneAlertas(): el campo del estado
+// ("...items[X]") está contenido en el de la calidad ("...items[X].calidad").
+function toneAlertaCampoExacto(campo) {
+  let tone;
+  const buscado = campo.toLowerCase();
+  for (const a of ALERTAS) {
+    if (!esObjeto(a)) continue;
+    if (String(a.campo || "").toLowerCase() !== buscado) continue;
+    tone = peorTono(tone || "unk", severidadATono(a.severidad));
+  }
+  return tone;
+}
+
+// "WF3_Recordatorio_Turnos" => "WF3".
+function workflowCorto(nombre) {
+  if (!esDato(nombre)) return null;
+  const m = /^(WF\d+)/i.exec(String(nombre));
+  return m ? m[1].toUpperCase() : String(nombre);
+}
+
+// Valor con punto de color: el color sale de la alerta del backend; sin
+// alerta, solo el valor "sano" (APPROVED / GREEN) va en verde y el resto en
+// gris — el front no decide qué estado es grave.
+// `etiquetas` traduce valores crudos de Meta para leerlos de un vistazo
+// (p. ej. calidad UNKNOWN = Meta todavía no la calificó por poco volumen).
+function valorPlantilla(valor, alertaTone, sanoSi, textoSinDato, etiquetas) {
+  const span = el("span", { className: "plantilla-valor" });
+  if (!esDato(valor)) {
+    span.classList.add(alertaTone ? claseCelda(alertaTone) : "cell-muted");
+    span.appendChild(el("span", { className: `dot dot-${alertaTone || "unk"}` }));
+    span.appendChild(document.createTextNode(textoSinDato || "sin datos"));
+    return span;
+  }
+  const sano = String(valor).toUpperCase() === sanoSi;
+  const tone = alertaTone || (sano ? "good" : "unk");
+  if (alertaTone) span.classList.add(claseCelda(alertaTone));
+  span.appendChild(el("span", { className: `dot dot-${tone}` }));
+  const crudo = String(valor);
+  const texto = (etiquetas && etiquetas[crudo.toUpperCase()]) || crudo;
+  span.appendChild(document.createTextNode(texto));
+  if (texto !== crudo) span.title = crudo;
+  return span;
+}
+
+function renderPlantillasMeta(body, p) {
+  const seccion = el("div", { className: "plantillas" });
+  seccion.appendChild(el("h3", { className: "subtitulo", text: "Plantillas" }));
+  body.appendChild(seccion);
+
+  if (!esObjeto(p)) {
+    seccion.appendChild(el("p", { className: "sin-datos", text: "sin datos" }));
+    return;
+  }
+  if (p.status === "error") renderErrorDetalle(seccion, p.error_detalle, "crit");
+
+  const items = Array.isArray(p.items) ? p.items : [];
+  if (items.length === 0) {
+    if (p.status !== "error") {
+      seccion.appendChild(el("p", { className: "sin-datos", text: "sin datos" }));
+    }
+  } else {
+    const lista = el("ul", { className: "plantillas-lista" });
+    for (const crudo of items) {
+      const it = esObjeto(crudo) ? crudo : {};
+      const clave = esDato(it.clave) ? String(it.clave) : "";
+      const base = `salud.meta.plantillas.items[${clave}]`;
+      const toneEstado = clave
+        ? peorTono(
+            toneAlertaCampoExacto(base) || "unk",
+            toneAlertaCampoExacto(`${base}.status`) || "unk"
+          )
+        : "unk";
+      const toneCalidad = clave ? toneAlertaCampoExacto(`${base}.calidad`) : undefined;
+
+      const li = el("li", { className: "plantilla" });
+
+      const cabecera = el("div", { className: "plantilla-cabecera" });
+      cabecera.appendChild(el("span", { className: "plantilla-nombre", text: fmt(it.nombre) }));
+      const wf = workflowCorto(it.workflow);
+      if (wf) {
+        const wfTexto =
+          it.workflow_activo === false ? `${wf} · inactivo` : wf;
+        cabecera.appendChild(
+          el("span", {
+            className: `plantilla-wf${it.workflow_activo === false ? " cell-muted" : ""}`,
+            text: wfTexto,
+          })
+        );
+      }
+      li.appendChild(cabecera);
+
+      const valores = el("div", { className: "plantilla-valores" });
+      const noExiste = it.existe === false;
+      valores.appendChild(
+        valorPlantilla(
+          it.status,
+          toneEstado === "unk" ? undefined : toneEstado,
+          "APPROVED",
+          noExiste ? "no existe" : "sin datos"
+        )
+      );
+      if (!noExiste) {
+        const cal = el("span", { className: "plantilla-campo" });
+        cal.appendChild(document.createTextNode("Calidad "));
+        cal.appendChild(
+          valorPlantilla(it.calidad, toneCalidad, "GREEN", undefined, { UNKNOWN: "sin calificar" })
+        );
+        valores.appendChild(cal);
+        if (esDato(it.categoria)) {
+          valores.appendChild(
+            el("span", { className: "plantilla-campo cell-muted", text: String(it.categoria) })
+          );
+        }
+      }
+      li.appendChild(valores);
+
+      if (esDato(it.detalle) && it.detalle !== "") {
+        li.appendChild(el("span", { className: "plantilla-detalle", text: String(it.detalle) }));
+      }
+      if (clave) li.appendChild(el("span", { className: "plantilla-clave", text: clave }));
+      lista.appendChild(li);
+    }
+    seccion.appendChild(lista);
+  }
+
+  if (esDato(p.idioma_esperado)) {
+    seccion.appendChild(
+      el("p", { className: "plantillas-pie", text: `Idioma esperado: ${p.idioma_esperado}` })
+    );
+  }
 }
 
 // El bloque infra NO trae `status` cuando está sano: el pill se deriva de

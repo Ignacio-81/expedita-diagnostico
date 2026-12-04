@@ -308,3 +308,31 @@ Otros campos usados por la página de costos (ya existentes):
 **No verificado** (no afirmarlo como hecho en la UI): si las utility enviadas
 dentro de la ventana se cobran desde el 1/10; la tarifa de service después del
 cupo (se asume la de utility).
+
+## Contrato 4.2 — plantillas de Meta (2026-12-04)
+
+Aditivo sobre 4.1 (mismo MAYOR; el panel no muestra banner). Nuevo sub-bloque
+`salud.meta.plantillas`, con el estado en Meta de las plantillas que usa el bot
+(recordatorios de WF3, auto-cancelación de WF6). Viene en el mismo GET.
+
+```
+salud.meta.plantillas  status ("ok"|"error"), [error_detalle], waba_id, idioma_esperado,
+                       items[{clave, nombre, workflow, workflow_activo, existe,
+                              status (APPROVED|PAUSED|REJECTED|…|null), categoria,
+                              calidad (GREEN|YELLOW|RED|null), idiomas_encontrados[], detalle}]
+```
+
+Alertas nuevas en `resumen.alertas[]` (`bloque: "salud.meta"`):
+`meta_plantilla_no_aprobada` (`campo: salud.meta.plantillas.items[<clave>]`) y
+`meta_plantilla_calidad` (`campo: …items[<clave>].calidad`).
+
+**UI** (`renderPlantillasMeta` en `src/app.js`): sección "Plantillas" dentro de
+la tarjeta Meta, una fila por plantilla (nombre, WF y si está inactivo,
+estado, calidad, categoría, `detalle`, clave). El color sale de la alerta cuyo
+`campo` coincide **exacto** (no por subcadena: `items[X]` está contenido en
+`items[X].calidad`); sin alerta, solo APPROVED/GREEN van en verde y el resto en
+gris. `existe: false` → "no existe". Calidad `UNKNOWN` (Meta aún no la calificó por poco volumen) → "sin calificar" en gris. Respuesta < 4.2 sin el campo → sección
+oculta; 4.2+ sin el campo → "sin datos"; `status: "error"` → `error_detalle` +
+las filas que vengan. `waba_id` e `idiomas_encontrados` no se muestran (el
+backend ya resume la discrepancia de idioma en `detalle`).
+Mock: `docs/mock-response-v4-2.json` (`?mock=v4-2`).
