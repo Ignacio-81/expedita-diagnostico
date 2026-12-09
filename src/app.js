@@ -4,15 +4,16 @@
 
 // Allowlist FIJA de backends (WF5, repo dental-clinic-bot). Nunca aceptar una
 // URL arbitraria por query param: una URL maliciosa se llevaría el token.
-// `?env=test` elige Develop/Test (n8n local de Ignacio); cualquier otro valor
-// o ausencia => staging.
+// Solo `staging` (ADR-017 de dental-clinic-bot, P-389, 2026-12-09): el selector
+// `?env=test` (Develop/Test por local-dev.expedita.com.ar) se quitó porque ese
+// túnel deja de publicar /webhook salvo al probar con Meta. Producción (`vps`)
+// se agrega acá cuando exista.
 const BACKENDS = {
   staging: "https://staging.expedita.com.ar/webhook/diagnostico",
-  test: "https://local-dev.expedita.com.ar/webhook/diagnostico",
 };
 
 const PARAMS = new URLSearchParams(location.search);
-const AMBIENTE = PARAMS.get("env") === "test" ? "test" : "staging";
+const AMBIENTE = "staging";
 const WEBHOOK_URL = BACKENDS[AMBIENTE];
 
 // Dos páginas estáticas con el mismo app.js: <body data-pagina="..."> decide
@@ -40,13 +41,13 @@ const MOCK_URL = MOCKS[PARAMS.get("mock")] || MOCKS["con-reset"];
 
 // En localhost/file:// se usa el mock automáticamente — no hace falta token
 // ni pegarle a staging para iterar sobre el frontend. Se puede forzar el
-// fetch real agregando ?real=1 (staging) o ?env=test (Develop/Test) a la URL,
-// sin necesidad de desplegar a Pages para probar.
-const FORCE_REAL = PARAMS.has("real") || AMBIENTE === "test";
+// fetch real a staging agregando ?real=1 a la URL, sin necesidad de
+// desplegar para probar.
+const FORCE_REAL = PARAMS.has("real");
 const USE_MOCK =
   !FORCE_REAL && ["localhost", "127.0.0.1", ""].includes(location.hostname);
 
-// Token por ambiente: staging y test usan tokens distintos.
+// Token por ambiente (clave con el nombre del ambiente, lista para `vps`).
 const TOKEN_STORAGE_KEY = `diagToken:${AMBIENTE}`;
 const THEME_STORAGE_KEY = "diagTheme";
 
@@ -2054,8 +2055,8 @@ async function actualizar() {
   }
 }
 
-// La navegación conserva la query (?env=test, ?mock=..., ?real=1): sin esto, al
-// cambiar de página se perdería el ambiente elegido y el token iría a otro.
+// La navegación conserva la query (?mock=..., ?real=1): sin esto, al cambiar
+// de página se perdería el modo elegido (mock o real).
 function initNavegacion() {
   document.querySelectorAll("#topnav a").forEach((a) => {
     a.href = `${a.getAttribute("href").split("?")[0]}${location.search}`;
@@ -2066,8 +2067,8 @@ function initAmbiente() {
   const nodo = document.getElementById("backend-info");
   if (!nodo) return;
   nodo.textContent = USE_MOCK
-    ? "Backend: mock local (docs/). Agregar ?real=1 para staging o ?env=test para Develop/Test."
-    : `Backend: ${AMBIENTE}${AMBIENTE === "staging" ? " (agregar ?env=test para Develop/Test)" : ""}.`;
+    ? "Backend: mock local (docs/). Agregar ?real=1 para staging."
+    : `Backend: ${AMBIENTE}.`;
 }
 
 initTheme();

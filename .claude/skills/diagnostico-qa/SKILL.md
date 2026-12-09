@@ -74,7 +74,7 @@ rama sin reset. El resto, con copias locales del mock (no commitear):
 - **F1-10** `"contract_version": "3.0"` → banner de versión no reconocida y
   el resto renderiza; `"2.1"` → sin banner.
 - **F1-11** Reset: en mock, los dos botones actualizan su encabezado y
-  muestran "Anterior: …". En real (Develop/Test con `?env=test`, o Ignacio
+  muestran "Anterior: …". En real (solo Ignacio
   en `staging`), DevTools → Network: **cada** botón emite su POST con el
   `ambito` correcto y después un GET. El agente no prueba contra `staging`.
 
