@@ -32,56 +32,36 @@ La especificación técnica completa está en [docs/SPEC.md](docs/SPEC.md).
 
 ## Deploy
 
-Sitio estático, sin build step — `src/` se sirve tal cual. Deploy en
-**Cloudflare Pages**, misma mecánica que `expedita-web`: push a `main` →
-deploy automático, sin acción manual.
+Sitio estático, sin build step: `src/` se sirve tal cual. Corre como
+**Cloudflare Worker** `expedita-diagnostico` (con assets estáticos), **no** como
+proyecto de Pages. *Corregido el 2026-12-09: este README decía Pages y
+`expedita-diagnostico.pages.dev`; ese hostname no existe (relevado para el
+ADR-017 de `dental-clinic-bot`).*
 
-### 1 · Conectar el repo a Cloudflare Pages (una sola vez)
+Configuración vigente (dashboard de Cloudflare → **Workers & Pages** →
+`expedita-diagnostico` → **Domains**, al 2026-12-09):
 
-1. Dashboard de Cloudflare → **Workers & Pages** → **Create application** →
-   pestaña **Pages** → **Connect to Git**.
-2. Elegir el repo `Ignacio-81/expedita-diagnostico`. Si es la primera vez
-   que Cloudflare pide autorización sobre GitHub en esta cuenta, autorizar
-   el GitHub App de Cloudflare (si ya se autorizó para `expedita-web`, este
-   paso es inmediato — mismo App, un repo más habilitado).
-3. Configuración de build:
-   - **Project name:** `expedita-diagnostico`
-   - **Production branch:** `main`
-   - **Framework preset:** `None`
-   - **Build command:** *(vacío)*
-   - **Build output directory:** `src`
-4. **Save and Deploy.**
+| Qué | Estado |
+|---|---|
+| Custom domain `diag.expedita.com.ar` (zona `expedita.com.ar`) | activo, es la única entrada |
+| `expedita-diagnostico.<cuenta>.workers.dev` (Production) | **apagado** el 2026-12-09 (verificado: 404) |
+| Preview URLs `*-expedita-diagnostico.<cuenta>.workers.dev` | **apagadas** el 2026-12-09 |
 
-A partir de acá, cada push a `main` dispara un deploy de producción
-automático; Pages además genera *preview deployments* para otras ramas/PRs
-sin configuración extra — comportamiento nativo, no hay nada que mantener.
+No se vuelven a encender: una URL `workers.dev` o una preview es otra entrada
+pública al mismo panel. Si alguna vez hace falta una preview, va con Access
+(ADR-017 de `dental-clinic-bot`).
 
-### 2 · DNS: apuntar `diag.expedita.com.ar` al proyecto de Pages
+**Cómo se dispara el deploy:** Workers Builds conectado a GitHub (verificado
+el 2026-12-10). Un push o merge a `main` **publica el panel**; las otras ramas
+suben una versión sin publicarla (`wrangler versions upload`). La configuración
+vive en `wrangler.jsonc` (assets en `./src`, `workers_dev` y `preview_urls` en
+`false`): sin ese archivo, los builds de ramas fallaban con "Missing entry-point".
+No sacar `workers_dev: false` ni `preview_urls: false`: si no se declaran,
+wrangler los vuelve a encender en el deploy.
 
-La zona `expedita.com.ar` ya está delegada a Cloudflare (se usa para
-`expedita-web` y para el túnel de `staging`/`n8n`) — no hace falta crear
-una zona nueva ni tocar los nameservers.
-
-**Vía recomendada — Custom domains del proyecto de Pages:**
-
-1. Proyecto `expedita-diagnostico` en Pages → pestaña **Custom domains** →
-   **Set up a custom domain**.
-2. Escribir `diag.expedita.com.ar` y confirmar. Como la zona ya vive en la
-   misma cuenta de Cloudflare, el registro DNS (`CNAME diag →
-   expedita-diagnostico.pages.dev`, proxied) se crea y activa solo — no
-   requiere un paso manual en la pestaña DNS.
-3. El certificado TLS lo emite Cloudflare (Universal SSL) automáticamente
-   para el subdominio nuevo.
-
-**Alternativa manual** (solo si el paso anterior no está disponible): zona
-`expedita.com.ar` → **DNS** → **Add record** → Type `CNAME`, Name `diag`,
-Target `expedita-diagnostico.pages.dev`, Proxy status **Proxied** (nube
-naranja).
-
-**No toca `staging.expedita.com.ar`.** Ese hostname lo expone el
-Cloudflare Tunnel de `dental-clinic-bot` (`agente-server` → n8n) y ya
-funciona — este paso es exclusivamente para el subdominio nuevo del
-frontend, un registro DNS más en la misma zona, sin relación con el túnel.
+**No toca `staging.expedita.com.ar`.** Ese hostname lo expone el Cloudflare
+Tunnel de `dental-clinic-bot` (`agente-server` → n8n); el panel solo lo llama
+desde el navegador.
 
 ### Qué NO cambia acá
 
@@ -91,12 +71,11 @@ El deploy del backend (WF5) sigue el loop manual ya establecido en
 Ignacio en cada ambiente — este repo no introduce ninguna automatización
 sobre eso.
 
-### Futuro — Cloudflare Access (opcional, fuera de alcance v1)
+### Cloudflare Access (diferido)
 
-La v1 protege el webhook con `DIAG_TOKEN` manual vía `prompt()` (§8 de
-`docs/SPEC.md`). Cloudflare Access tiene tier gratis hasta 50 usuarios y
-podría reemplazar ese mecanismo — autenticación a nivel de Cloudflare antes
-de que la request llegue al sitio, sin pedir token en el frontend. Queda
-documentado como mejora disponible sin costo si en algún momento se quiere
-sacar el token de la ecuación; no está implementado ni planificado para
-esta versión.
+El panel se protege con `DIAG_TOKEN` manual vía `prompt()` (§8 de
+`docs/SPEC.md`). El ADR-017 de `dental-clinic-bot` (2026-12-09) decidió poner
+`diag.expedita.com.ar` detrás de Cloudflare Access, pero quedó **diferido**
+(P-384): Access requiere activar Zero Trust, que pide tarjeta de crédito aun
+en el plan Free. Riesgo bajo mientras tanto: el token no está en el código
+público y los datos lo siguen exigiendo.

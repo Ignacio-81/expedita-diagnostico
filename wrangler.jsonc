@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Worker de assets estáticos: src/ se sirve tal cual (sin build step).
+  "name": "expedita-diagnostico",
+  "compatibility_date": "2026-12-07",
+  "assets": {
+    "directory": "./src"
+  },
+  // ADR-017 de dental-clinic-bot (2026-12-09): la única entrada pública es el
+  // custom domain diag.expedita.com.ar. Declararlos acá evita que un deploy
+  // de wrangler vuelva a encender workers.dev o las Preview URLs (vienen
+  // activados por defecto cuando no se declaran).
+  "workers_dev": false,
+  "preview_urls": false
+}

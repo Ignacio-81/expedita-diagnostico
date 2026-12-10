@@ -187,10 +187,11 @@ Literales exactos en minúscula. `desde` se omite (= ahora).
 | Ambiente | Cómo | URL |
 |---|---|---|
 | `staging` (default) | — | `https://staging.expedita.com.ar/webhook/diagnostico` |
-| `test` | `?env=test` | `https://local-dev.expedita.com.ar/webhook/diagnostico` |
 
 Nunca una URL arbitraria por query param. Token guardado por ambiente en
-`sessionStorage` (`diagToken:staging` / `diagToken:test`).
+`sessionStorage` (`diagToken:staging`). El ambiente `test` (`?env=test`,
+Develop/Test por `local-dev.expedita.com.ar`) se quitó el 2026-12-09 (ADR-017
+de `dental-clinic-bot`, P-389). `vps` se agrega cuando exista Producción.
 
 Ver también `.claude/skills/diagnostico-contract/SKILL.md`.
 

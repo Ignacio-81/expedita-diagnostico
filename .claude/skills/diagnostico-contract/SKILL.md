@@ -28,8 +28,9 @@ POST /webhook/diagnostico          {"accion":"reset","ambito":"negocio"|"costos"
 ```
 
 - **No hay consulta ad-hoc**: `?desde=&hasta=` se ignoran. No mandarlos.
-- Ambientes: allowlist **fija** en `src/app.js` — `staging` (default) y
-  `test` (`?env=test`, Develop/Test). **Nunca** aceptar una URL libre por
+- Ambientes: allowlist **fija** en `src/app.js` — solo `staging`
+  (`?env=test` se quitó el 2026-12-09, ADR-017 / P-389; `vps` cuando exista).
+  **Nunca** aceptar una URL libre por
   query param (se llevaría el token).
 - El `fetch()` del navegador usa el UA real del browser; la restricción de
   User-Agent de CLAUDE.md es para scripts (curl, verificación).
