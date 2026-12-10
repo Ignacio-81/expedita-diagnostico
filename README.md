@@ -51,9 +51,13 @@ No se vuelven a encender: una URL `workers.dev` o una preview es otra entrada
 pública al mismo panel. Si alguna vez hace falta una preview, va con Access
 (ADR-017 de `dental-clinic-bot`).
 
-**Cómo se dispara el deploy** (integración con GitHub o subida manual): a
-confirmar en el dashboard → `expedita-diagnostico` → **Settings → Build**.
-Hasta confirmarlo, tratar el merge a `main` como un deploy posible del panel.
+**Cómo se dispara el deploy:** Workers Builds conectado a GitHub (verificado
+el 2026-12-10). Un push o merge a `main` **publica el panel**; las otras ramas
+suben una versión sin publicarla (`wrangler versions upload`). La configuración
+vive en `wrangler.jsonc` (assets en `./src`, `workers_dev` y `preview_urls` en
+`false`): sin ese archivo, los builds de ramas fallaban con "Missing entry-point".
+No sacar `workers_dev: false` ni `preview_urls: false`: si no se declaran,
+wrangler los vuelve a encender en el deploy.
 
 **No toca `staging.expedita.com.ar`.** Ese hostname lo expone el Cloudflare
 Tunnel de `dental-clinic-bot` (`agente-server` → n8n); el panel solo lo llama
